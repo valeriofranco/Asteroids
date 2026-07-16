@@ -1,6 +1,7 @@
 import os
 import json
 import argparse
+import sys
 from openai import OpenAI
 from dotenv import load_dotenv
 from prompt import system_prompt
@@ -25,26 +26,33 @@ def main():
     args = parser.parse_args()
     # Now we can access `args.user_prompt`
     
-
+    
     messages = [
     {"role": "system", "content": system_prompt},
     {"role": "user", "content": args.user_prompt},
     ]
+    for i in range(20):
+        response = client.chat.completions.create(
+            model="openrouter/free",
+            messages=messages,
+            tools=available_functions,
+        )
 
-    response = client.chat.completions.create(
-        model="openrouter/free",
-        messages=messages,
-        tools=available_functions,
-    )
-
-    message = response.choices[0].message
-    if message.tool_calls != None and message.tool_calls != "":
-        for tool_call in message.tool_calls:
-            result_message = call_function(tool_call, verbose=args.verbose)
-            if not result_message["content"]:
-                raise Exception ("something went wrong, couldn't access function content")
-            if args.verbose:
-                print(f"-> {result_message['content']}")
+        message = response.choices[0].message
+        messages.append(message)
+        if message.tool_calls != None and message.tool_calls != "":
+            for tool_call in message.tool_calls:
+                result_message = call_function(tool_call, verbose=args.verbose)
+                if not result_message["content"]:
+                    raise Exception ("something went wrong, couldn't access function content")
+                if args.verbose:
+                    print(f"-> {result_message['content']}")
+                messages.append(result_message)
+        if message.tool_calls == None or message.tool_calls == "":
+            break
+        if i == 19 and message.tool_calls != None and message.tool_calls != "":
+            print(f"Agent has not come to a final conclusion")
+            sys.exit(1)
 
 
 

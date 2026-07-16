@@ -43,7 +43,7 @@ schema_run_python_file = {
     "type": "function",
     "function": {
         "name": "run_python_file",
-        "description": "Executes a specified Python file within the working directory and returns its output",
+        "description": "Executes a Python file",
         "parameters": {
             "type": "object",
             "properties": {
